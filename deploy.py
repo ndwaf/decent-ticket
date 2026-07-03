@@ -70,12 +70,12 @@ def main():
     print(f"Saldo Deployer: {w3.from_wei(w3.eth.get_balance(deployer), 'ether')} ETH")
 
     # Deploy contract
-    print("Mendeploy PebriCoinShop contract...")
+    print("Mendeploy DecentTicket contract...")
     try:
-        PebriCoinShop = w3.eth.contract(abi=abi, bytecode=bytecode)
+        DecentTicket = w3.eth.contract(abi=abi, bytecode=bytecode)
         
         # Send transaction to deploy
-        tx_hash = PebriCoinShop.constructor().transact()
+        tx_hash = DecentTicket.constructor().transact()
         print("Menunggu konfirmasi transaksi (Wait for Receipt)...")
         tx_receipt = w3.eth.wait_for_transaction_receipt(tx_hash)
         

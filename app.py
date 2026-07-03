@@ -5,16 +5,17 @@ import hashlib
 import time
 from web3 import Web3
 from eth_account import Account
+from crypto_utils import encrypt_ticket, decrypt_ticket
 
 # Page Configuration
 st.set_page_config(
-    page_title="Web3 Jual-Beli Pebri Coin Simulation",
-    page_icon="🪙",
+    page_title="DecentTicket - NFT Ticketing System Simulation",
+    page_icon="🎫",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# Custom CSS for Premium UI & Aesthetics
+# Custom CSS for Premium UI & Aesthetics (Neon Purples/Pinks/Cyans Theme)
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@400;500;700&display=swap');
@@ -25,7 +26,7 @@ st.markdown("""
     }
     
     .stApp {
-        background: linear-gradient(135deg, #0d0f1a 0%, #171b30 50%, #0d0f1a 100%);
+        background: linear-gradient(135deg, #090a15 0%, #121324 50%, #090a15 100%);
         color: #e2e8f0;
     }
     
@@ -37,10 +38,11 @@ st.markdown("""
     }
     
     .main-title {
-        background: linear-gradient(45deg, #6366f1, #a855f7, #ec4899);
+        background: linear-gradient(45deg, #818cf8, #c084fc, #f472b6);
         -webkit-background-clip: text;
+        -webkit-background-fill-color: transparent;
         -webkit-text-fill-color: transparent;
-        font-size: 3rem;
+        font-size: 3.2rem;
         font-weight: 800;
         text-align: center;
         margin-bottom: 5px;
@@ -49,37 +51,107 @@ st.markdown("""
     .subtitle {
         text-align: center;
         color: #94a3b8;
-        font-size: 1.15rem;
+        font-size: 1.2rem;
         margin-bottom: 30px;
     }
 
-    /* Glassmorphism Cards */
-    .glass-card {
-        background: rgba(30, 41, 59, 0.45);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 16px;
-        padding: 24px;
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        margin-bottom: 20px;
-        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+    /* Glassmorphism Cards & Native Bordered Containers */
+    .glass-card, div[data-testid="stVerticalBlockBorderWrapper"] {
+        background: rgba(17, 24, 39, 0.55) !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        border-radius: 16px !important;
+        padding: 24px !important;
+        backdrop-filter: blur(12px) !important;
+        -webkit-backdrop-filter: blur(12px) !important;
+        margin-bottom: 20px !important;
+        box-shadow: 0 10px 40px 0 rgba(0, 0, 0, 0.4) !important;
     }
+
     
     .glass-card-header {
-        font-size: 1.25rem;
+        font-size: 1.3rem;
         font-weight: 600;
-        color: #f1f5f9;
+        color: #f8fafc;
         border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        padding-bottom: 10px;
-        margin-bottom: 15px;
+        padding-bottom: 12px;
+        margin-bottom: 18px;
         display: flex;
         align-items: center;
         gap: 10px;
     }
 
+    /* Ticket Card styling */
+    .ticket-card {
+        background: radial-gradient(circle at top left, #1e1b4b 0%, #0f172a 100%);
+        border: 2px solid #818cf8;
+        border-radius: 16px;
+        padding: 0;
+        margin-bottom: 20px;
+        overflow: hidden;
+        position: relative;
+        box-shadow: 0 8px 30px rgba(99, 102, 241, 0.2);
+    }
+    .ticket-header {
+        background: linear-gradient(90deg, #6366f1 0%, #a855f7 100%);
+        padding: 12px 20px;
+        font-weight: 700;
+        font-size: 1.1rem;
+        color: white;
+        display: flex;
+        justify-content: space-between;
+    }
+    .ticket-body {
+        padding: 20px;
+    }
+    .ticket-title {
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: #f8fafc;
+        margin-bottom: 8px;
+    }
+    .ticket-detail {
+        font-size: 0.9rem;
+        color: #cbd5e1;
+        margin-bottom: 4px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .ticket-footer {
+        background: rgba(0, 0, 0, 0.2);
+        padding: 15px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 1px dashed rgba(255, 255, 255, 0.15);
+    }
+    .ticket-badge {
+        padding: 6px 12px;
+        border-radius: 9999px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+    .badge-active {
+        background-color: rgba(16, 185, 129, 0.2);
+        color: #34d399;
+        border: 1px solid #10b981;
+    }
+    .badge-used {
+        background-color: rgba(239, 68, 68, 0.2);
+        color: #f87171;
+        border: 1px solid #ef4444;
+    }
+    
+    /* Mock Barcode */
+    .barcode-svg {
+        background-color: white;
+        padding: 5px;
+        border-radius: 4px;
+    }
+
     /* Input Fields Styling */
     div[data-baseweb="input"] {
-        background-color: rgba(15, 23, 42, 0.6) !important;
+        background-color: rgba(15, 23, 42, 0.65) !important;
         border: 1px solid rgba(255, 255, 255, 0.1) !important;
         border-radius: 8px !important;
     }
@@ -87,7 +159,7 @@ st.markdown("""
     /* Metrics Customization */
     div[data-testid="stMetricValue"] {
         font-family: 'Space Grotesk', sans-serif;
-        font-size: 2.2rem;
+        font-size: 2.3rem;
         font-weight: 700;
         background: linear-gradient(45deg, #38bdf8, #818cf8);
         -webkit-background-clip: text;
@@ -96,35 +168,35 @@ st.markdown("""
     
     /* Status Boxes */
     .status-box {
-        padding: 12px 16px;
-        border-radius: 8px;
+        padding: 14px 18px;
+        border-radius: 10px;
         font-size: 0.95rem;
-        margin-bottom: 15px;
-        border-left: 4px solid;
+        margin-bottom: 18px;
+        border-left: 5px solid;
     }
     
     .status-success {
-        background: rgba(16, 185, 129, 0.15);
+        background: rgba(16, 185, 129, 0.12);
         border-left-color: #10b981;
         color: #34d399;
     }
     
     .status-info {
-        background: rgba(59, 130, 246, 0.15);
+        background: rgba(59, 130, 246, 0.12);
         border-left-color: #3b82f6;
         color: #60a5fa;
     }
     
     .status-warning {
-        background: rgba(245, 158, 11, 0.15);
+        background: rgba(245, 158, 11, 0.12);
         border-left-color: #f59e0b;
         color: #fbbf24;
     }
 
     /* Real-Time Hash Stream Visualizer */
     .hash-container {
-        background-color: #020617;
-        border: 1px solid #1e293b;
+        background-color: #030712;
+        border: 1px solid #1f2937;
         font-family: 'Courier New', Courier, monospace;
         padding: 12px;
         border-radius: 8px;
@@ -143,7 +215,7 @@ st.markdown("""
         letter-spacing: 1px;
     }
     
-    /* Flowchart Animation & Middleman CSS Diagram */
+    /* Flowchart CSS Diagram */
     .flow-wrapper {
         display: flex;
         justify-content: space-between;
@@ -154,20 +226,20 @@ st.markdown("""
     }
     
     .flow-node {
-        background: rgba(15, 23, 42, 0.8);
-        border: 1px solid rgba(99, 102, 241, 0.3);
+        background: rgba(17, 24, 39, 0.8);
+        border: 1px solid rgba(129, 140, 248, 0.3);
         border-radius: 12px;
         padding: 15px;
         text-align: center;
         flex: 1;
-        min-width: 140px;
+        min-width: 145px;
         position: relative;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
     }
     
     .flow-node.active {
-        border-color: #a855f7;
-        box-shadow: 0 0 15px rgba(168, 85, 247, 0.4);
+        border-color: #c084fc;
+        box-shadow: 0 0 18px rgba(192, 132, 252, 0.45);
     }
     
     .flow-node h5 {
@@ -183,18 +255,18 @@ st.markdown("""
     }
     
     .flow-arrow {
-        color: #6366f1;
+        color: #818cf8;
         font-weight: bold;
         font-size: 1.5rem;
         display: flex;
         flex-direction: column;
         align-items: center;
-        animation: pulse 1.5s infinite;
+        animation: pulse 1.6s infinite;
     }
     
     .flow-arrow-text {
         font-size: 0.7rem;
-        color: #a855f7;
+        color: #c084fc;
         text-transform: uppercase;
         margin-top: -5px;
     }
@@ -206,8 +278,8 @@ st.markdown("""
     
     /* Custom transaction animation */
     .tx-animation-box {
-        background: #090d16;
-        border: 1px dashed rgba(168, 85, 247, 0.4);
+        background: #090a15;
+        border: 1px dashed rgba(192, 132, 252, 0.4);
         padding: 20px;
         border-radius: 12px;
         text-align: center;
@@ -222,16 +294,16 @@ st.markdown("""
         margin: 20px 0;
     }
     
-    .coin {
-        font-size: 2rem;
-        animation: spin-and-fly 2s infinite linear;
+    .ticket-anim {
+        font-size: 2.2rem;
+        animation: fly-ticket 2s infinite linear;
     }
     
-    @keyframes spin-and-fly {
-        0% { transform: rotate(0deg) translateX(-40px); opacity: 0; }
+    @keyframes fly-ticket {
+        0% { transform: rotate(-10deg) translateX(-40px); opacity: 0; }
         10% { opacity: 1; }
         90% { opacity: 1; }
-        100% { transform: rotate(360deg) translateX(40px); opacity: 0; }
+        100% { transform: rotate(10deg) translateX(40px); opacity: 0; }
     }
 </style>
 """, unsafe_allow_html=True)
@@ -279,6 +351,27 @@ def get_web3_and_contract():
 # Initialization of web3
 w3, contract, config = get_web3_and_contract()
 
+# Automatically ensure the owner account exists in users.json with correct address
+if config:
+    try:
+        users = load_users()
+        owner_email = "owner@decentticket.com"
+        owner_pass = "admin123"
+        # SHA-256 hash of "admin123"
+        owner_hash = "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9"
+        
+        if owner_email not in users or users[owner_email]["address"] != config["owner_address"]:
+            users[owner_email] = {
+                "password_hash": owner_hash,
+                "address": config["owner_address"],
+                "private_key": "",
+                "created_at": time.time()
+            }
+            save_users(users)
+    except Exception:
+        pass
+
+
 # Session State Initialization
 if 'logged_in' not in st.session_state:
     st.session_state.logged_in = False
@@ -288,49 +381,52 @@ if 'user_address' not in st.session_state:
     st.session_state.user_address = ""
 if 'user_private_key' not in st.session_state:
     st.session_state.user_private_key = ""
+if 'imported_tickets' not in st.session_state:
+    st.session_state.imported_tickets = []
 
 # Sidebar - Node Connection Status
 with st.sidebar:
-    st.markdown('<div style="text-align: center;"><span style="font-size: 3rem;">🪙</span></div>', unsafe_allow_html=True)
+    st.markdown('<div style="text-align: center;"><span style="font-size: 3rem;">🎫</span></div>', unsafe_allow_html=True)
     st.markdown("<h3 style='text-align: center; color: #fff;'>Blockchain Node</h3>", unsafe_allow_html=True)
     
     if w3:
         st.markdown(f"""
         <div class="status-box status-success">
             <b>Status: Connected ✅</b><br>
-            Network: Local Simulation (Ganache/Anvil)<br>
-            Node URL: <code>{config['rpc_url']}</code><br>
+            Network: Local Node (Ganache/Anvil)<br>
+            URL: <code>{config['rpc_url']}</code><br>
             Contract: <code>{config['contract_address'][:8]}...{config['contract_address'][-6:]}</code>
         </div>
         """, unsafe_allow_html=True)
         
         # Display block info
         latest_block = w3.eth.block_number
-        st.metric(label="Latest Block Number", value=latest_block)
+        st.metric(label="Block Terbaru", value=f"#{latest_block}")
     else:
         st.markdown("""
         <div class="status-box status-warning">
             <b>Status: Disconnected ❌</b><br>
             Local simulator node tidak terdeteksi.<br>
-            Silakan baca panduan Setup di halaman utama.
+            Silakan jalankan node lokal (Ganache/Anvil), compile, dan deploy kontrak.
         </div>
         """, unsafe_allow_html=True)
         
     st.markdown("---")
     
     # Lecture Guide section
-    st.markdown("<h4 style='color: #a855f7;'>Panduan Edukasi Kuliah</h4>", unsafe_allow_html=True)
+    st.markdown("<h4 style='color: #c084fc;'>Panduan Kuliah Web3</h4>", unsafe_allow_html=True)
     st.markdown("""
-    Aplikasi ini dirancang untuk menunjukkan:
-    1. **Client-Side Hashing**: Bagaimana password diubah menjadi hash unik sebelum dikirim ke database.
-    2. **Fungsi Blockchain Faucet**: Pendistribusian modal koin & Gas Fee (ETH) pada saat pendaftaran pengguna baru.
-    3. **Smart Contract sebagai Middleman**: Smart contract memverifikasi saldo, mengubah kepemilikan koin, dan mengurangi stok barang secara otonom tanpa perantara database tradisional.
-    4. **Client-side Signing**: Transaksi belanja ditandatangani lokal oleh private key pembeli, lalu dikirim ke Blockchain.
+    Aplikasi **DecentTicket** mendemonstrasikan:
+    1. **Kriptografi Client-Side**: Hashing password lokal sebelum terkirim ke database users.json.
+    2. **Ethereum Faucet**: Pengiriman modal awal 1 ETH langsung ke dompet baru saat registrasi.
+    3. **ERC-721 NFT**: Tiket diterbitkan sebagai token NFT unik kepemilikan pengguna.
+    4. **Client-side Signing**: Pembelian & check-in ditandatangani lokal oleh private key pembeli sebelum dikirim ke jaringan.
+    5. **On-Chain Check-in**: Validasi tiket terpakai langsung terkunci di status blockchain.
     """)
 
 # Main Title Area
-st.markdown('<div class="main-title">Pebri Coin Shop</div>', unsafe_allow_html=True)
-st.markdown('<div class="subtitle">Simulasi Jual-Beli & Kriptografi untuk Edukasi Smart Contract</div>', unsafe_allow_html=True)
+st.markdown('<div class="main-title">DecentTicket</div>', unsafe_allow_html=True)
+st.markdown('<div class="subtitle">Simulasi NFT Ticketing & Kriptografi untuk UAS</div>', unsafe_allow_html=True)
 
 # Error Screen if Web3 Connection Fails
 if not w3:
@@ -354,7 +450,7 @@ if not w3:
             <li>
                 <b>Deploy Contract ke Node Lokal:</b>
                 <pre><code>python deploy.py</code></pre>
-                <i>(Ini akan mendeteksi node yang aktif, mendeploy contract, dan membuat file konfigurasi <code>config.json</code>)</i>
+                <i>(Ini akan mendeteksi node yang aktif, mendeploy kontrak DecentTicket, dan membuat file konfigurasi <code>config.json</code>)</i>
             </li>
             <li>
                 <b>Jalankan Streamlit App:</b>
@@ -362,8 +458,8 @@ if not w3:
             </li>
         </ol>
         <div class="status-box status-info">
-            <b>Kenapa Menggunakan Simulator Lokal?</b><br>
-            Simulator seperti Ganache/Anvil memproses transaksi secara instan (&lt;1 detik). Ini sangat ideal untuk demonstrasi kelas agar mahasiswa dapat melihat perubahan saldo langsung di layar tanpa harus menunggu block confirmation Testnet publik (Sepolia) yang memakan waktu 12-15 detik.
+            <b>Info Edukasi:</b><br>
+            Anvil/Ganache memproses transaksi di bawah 1 detik secara instan sehingga mahasiswa bisa melihat visualisasi perubahan saldo dan check-in tiket secara real-time tanpa menunggu delay konfirmasi testnet publik.
         </div>
     </div>
     """, unsafe_allow_html=True)
@@ -375,7 +471,6 @@ def sha256_visual(password):
         return "", ""
     hash_obj = hashlib.sha256(password.encode('utf-8'))
     hex_digest = hash_obj.hexdigest()
-    # Convert hex digest to a binary bitstream string representation for visualization
     bin_digest = "".join(f"{int(c, 16):04b} " for c in hex_digest[:16]) + "..."
     return hex_digest, bin_digest
 
@@ -385,13 +480,12 @@ if not st.session_state.logged_in:
     tab1, tab2 = st.tabs(["🔑 Login Pengguna", "📝 Register Pengguna Baru"])
     
     with tab1:
-        st.markdown('<div class="glass-card">', unsafe_allow_html=True)
-        st.markdown('<div class="glass-card-header">🔑 Masuk ke Aplikasi</div>', unsafe_allow_html=True)
-        
-        login_email = st.text_input("Email", placeholder="contoh@mahasiswa.ac.id", key="login_email_input")
+        with st.container(border=True):
+            st.markdown('<div class="glass-card-header">🔑 Masuk ke Aplikasi</div>', unsafe_allow_html=True)
+            
+            login_email = st.text_input("Email", placeholder="nama@mahasiswa.ac.id", key="login_email_input")
         login_password = st.text_input("Password", type="password", key="login_pass_input")
         
-        # Real-time SHA-256 visualization for input password
         if login_password:
             hex_hash, bin_hash = sha256_visual(login_password)
             st.markdown(f"""
@@ -427,13 +521,12 @@ if not st.session_state.logged_in:
                         st.error("Password salah!")
                 else:
                     st.error("Email belum terdaftar!")
-        st.markdown('</div>', unsafe_allow_html=True)
         
     with tab2:
-        st.markdown('<div class="glass-card">', unsafe_allow_html=True)
-        st.markdown('<div class="glass-card-header">📝 Registrasi & Pembuatan Akun Blockchain</div>', unsafe_allow_html=True)
-        
-        col1, col2 = st.columns(2)
+        with st.container(border=True):
+            st.markdown('<div class="glass-card-header">📝 Registrasi & Pembuatan Wallet Kripto</div>', unsafe_allow_html=True)
+            
+            col1, col2 = st.columns(2)
         with col1:
             reg_email = st.text_input("Email Baru", placeholder="mahasiswa@univ.ac.id")
             reg_password = st.text_input("Password Baru", type="password")
@@ -441,14 +534,14 @@ if not st.session_state.logged_in:
             
         with col2:
             st.markdown("""
-            ##### Edukasi Kriptografi Registrasi:
+            ##### Alur Registrasi Blockchain:
             Saat Anda menekan 'Register':
-            1. Password Anda akan di-hash secara lokal di browser.
-            2. Sebuah **Ethereum Wallet (Address & Private Key)** unik akan di-generate secara lokal.
-            3. Server akan mendeteksi akun baru tersebut dan mengirimkan modal awal dari Smart Contract.
+            1. Password di-hash lokal dengan SHA-256.
+            2. Sebuah **Ethereum Wallet (Address & Private Key)** baru dibuat offline.
+            3. Akun owner mentransfer **1 ETH** Faucet ke alamat dompet baru Anda.
+            4. Kredensial (email, hash password, address, private key) disimpan secara lokal di `users.json`.
             """)
             
-            # Show live hashing comparison as user types
             if reg_password:
                 hex_hash, bin_hash = sha256_visual(reg_password)
                 st.markdown(f"""
@@ -464,7 +557,7 @@ if not st.session_state.logged_in:
                 elif reg_repassword and reg_password == reg_repassword:
                     st.markdown("<p style='color:#10b981; font-size:0.9rem;'>✅ Password cocok!</p>", unsafe_allow_html=True)
 
-        reg_btn = st.button("Daftar & Minta Modal Simulasi 🪙", type="secondary", use_container_width=True)
+        reg_btn = st.button("Daftar & Minta Faucet ETH 🪙", type="secondary", use_container_width=True)
         
         if reg_btn:
             if not reg_email or not reg_password or not reg_repassword:
@@ -476,49 +569,32 @@ if not st.session_state.logged_in:
                 if reg_email in users:
                     st.error("Email sudah terdaftar!")
                 else:
-                    # Proceed with account creation
                     with st.status("Memproses Pembuatan Akun Blockchain...", expanded=True) as status:
-                        # 1. Cryptographic hash
                         status.write("🔑 1. Meng-hash password menggunakan SHA-256...")
                         hashed_pass, _ = sha256_visual(reg_password)
-                        time.sleep(0.6) # Edu simulation delay
+                        time.sleep(0.5)
                         
-                        # 2. Generating Ethereum Account
                         status.write("🌐 2. Meng-generate pasangan kunci kriptografi (Address & Private Key) baru...")
                         new_account = Account.create()
                         user_address = new_account.address
                         user_private_key = new_account.key.hex()
-                        time.sleep(0.6)
+                        time.sleep(0.5)
                         
-                        # 3. Fund ETH from Owner for Gas Fee
                         owner_address = config["owner_address"]
-                        status.write(f"⛽ 3. Mentransfer 1 ETH Gas Fee dari owner ({owner_address[:8]}...) ke address Anda ({user_address[:8]}...)...")
+                        status.write(f"⛽ 3. Mentransfer Faucet 1 ETH dari owner ({owner_address[:8]}...) ke address Anda ({user_address[:8]}...)...")
                         
                         try:
-                            # Transfer 1 ETH
                             tx_hash_eth = w3.eth.send_transaction({
                                 'from': owner_address,
                                 'to': user_address,
                                 'value': w3.to_wei(1, 'ether')
                             })
-                            status.write(f"✔️ Gas fee berhasil ditransfer! Tx Hash: {tx_hash_eth.hex()[:15]}...")
+                            status.write(f"✔️ Faucet ETH dikirim! Tx Hash: {tx_hash_eth.hex()[:15]}...")
                             w3.eth.wait_for_transaction_receipt(tx_hash_eth)
-                            time.sleep(0.6)
+                            time.sleep(0.5)
                         except Exception as e:
                             status.update(label="Registrasi Gagal!", state="error")
-                            st.error(f"Gagal mengirim Gas Fee: {e}")
-                            st.stop()
-                        
-                        # 4. Mint 100 Pebri Coins (ERC20-like transfer)
-                        status.write(f"🪙 4. Mencetak 100 Pebri Coin ke address baru Anda...")
-                        try:
-                            tx_hash_mint = contract.functions.mint(user_address, 100).transact({'from': owner_address})
-                            status.write(f"✔️ Pebri Coin dicetak! Tx Hash: {tx_hash_mint.hex()[:15]}...")
-                            w3.eth.wait_for_transaction_receipt(tx_hash_mint)
-                            time.sleep(0.6)
-                        except Exception as e:
-                            status.update(label="Registrasi Gagal!", state="error")
-                            st.error(f"Gagal mencetak Pebri Coin: {e}")
+                            st.error(f"Gagal mengirim Faucet ETH: {e}")
                             st.stop()
                             
                         # Save details in json db
@@ -529,35 +605,28 @@ if not st.session_state.logged_in:
                             "created_at": time.time()
                         }
                         save_users(users)
-                        
                         status.update(label="Akun Berhasil Dibuat!", state="complete")
                         
                     st.success(f"Akun berhasil didaftarkan! Address Anda: {user_address}")
                     st.info("Sekarang Anda dapat login menggunakan tab Login Pengguna.")
-        st.markdown('</div>', unsafe_allow_html=True)
 
 else:
     # ------------------ DASHBOARD PAGE ------------------
-    # Header dashboard
+    # Top User Profile Header
     st.markdown(f"""
-    <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(30, 41, 59, 0.3); padding: 12px 24px; border-radius: 12px; margin-bottom: 25px; border: 1px solid rgba(255, 255, 255, 0.05);">
+    <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(17, 24, 39, 0.45); padding: 14px 24px; border-radius: 12px; margin-bottom: 25px; border: 1px solid rgba(255, 255, 255, 0.05);">
         <div>
-            <span style="color: #94a3b8; font-size: 0.9rem;">LOGGED IN AS</span><br>
+            <span style="color: #94a3b8; font-size: 0.85rem;">LOGGED IN AS</span><br>
             <strong style="color: #fff; font-size: 1.1rem;">{st.session_state.user_email}</strong>
         </div>
         <div>
-            <span style="color: #94a3b8; font-size: 0.9rem;">WALLET ADDRESS</span><br>
-            <code style="background: #0f172a; color: #38bdf8; padding: 4px 8px; border-radius: 6px; font-size: 0.9rem;">{st.session_state.user_address}</code>
-        </div>
-        <div>
-            <button onclick="window.location.reload();" style="background: #3b82f6; color: white; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 600; cursor: pointer;" 
-            id="btn_logout">Logout Session</button>
+            <span style="color: #94a3b8; font-size: 0.85rem;">WALLET ADDRESS</span><br>
+            <code style="background: #090a15; color: #38bdf8; padding: 4px 8px; border-radius: 6px; font-size: 0.9rem;">{st.session_state.user_address}</code>
         </div>
     </div>
     """, unsafe_allow_html=True)
     
-    # Capture Streamlit button event to handle logout properly
-    col_out1, col_out2, col_out3 = st.columns([1,1,6])
+    col_out1, col_out2 = st.columns([2, 10])
     with col_out1:
         if st.button("Keluar Akun 🚪", use_container_width=True):
             st.session_state.logged_in = False
@@ -566,235 +635,495 @@ else:
             st.session_state.user_private_key = ""
             st.rerun()
 
-    # Load Smart Contract data
     owner_address = config["owner_address"]
-    product_name = contract.functions.productName().call()
-    product_price = contract.functions.productPrice().call()
-    product_stock = contract.functions.productStock().call()
     
-    # Load balances
+    # Query Balances and Contract status
     try:
-        user_coin_bal = contract.functions.balanceOf(st.session_state.user_address).call()
         user_eth_bal = w3.from_wei(w3.eth.get_balance(st.session_state.user_address), 'ether')
-        
-        owner_coin_bal = contract.functions.balanceOf(owner_address).call()
         owner_eth_bal = w3.from_wei(w3.eth.get_balance(owner_address), 'ether')
+        event_count = contract.functions.eventCount().call()
     except Exception as e:
-        st.error(f"Gagal membaca data dari Smart Contract: {e}")
+        st.error(f"Gagal membaca blockchain: {e}")
         st.stop()
+
+    # Layout Tabs
+    tab_market, tab_tickets, tab_export, tab_security, tab_admin = st.tabs([
+        "🎟️ Event Marketplace",
+        "📋 Tiket Saya (NFTs)",
+        "📤 Ekspor & Impor Tiket",
+        "🔒 Keamanan & Hash",
+        "⚙️ Organizer Panel (Admin)"
+    ])
+
+    with tab_market:
+        with st.container(border=True):
+            st.markdown('<div class="glass-card-header">🎟️ Jelajahi Tiket Konser & Event (NFT)</div>', unsafe_allow_html=True)
         
-    # Layout Grid: 2 columns
-    left_col, right_col = st.columns([2, 3])
-    
-    with left_col:
-        # A. Visualisasi Hash Credential Login
-        st.markdown('<div class="glass-card">', unsafe_allow_html=True)
-        st.markdown('<div class="glass-card-header">🔑 A. Kredensial & Validasi Hash Kriptografi</div>', unsafe_allow_html=True)
+        # Display current balances
+        bal_col1, bal_col2 = st.columns(2)
+        with bal_col1:
+            st.metric("Saldo ETH Anda (Gas & Pembelian)", f"{user_eth_bal:.4f} ETH")
+        with bal_col2:
+            st.metric("Saldo Pengelola (Event Contract)", f"{owner_eth_bal:.4f} ETH")
+            
+        st.markdown("<br><h5>Event Aktif yang Tersedia:</h5>", unsafe_allow_html=True)
         
+        events_list = []
+        for i in range(1, event_count + 1):
+            evt = contract.functions.events(i).call()
+            # Struct Event: id, name, price, maxSupply, sold, date, venue, active
+            if evt[7]: # active
+                events_list.append(evt)
+                
+        if not events_list:
+            st.warning("Belum ada event aktif yang tersedia saat ini.")
+        else:
+            # Display events as beautiful grid cards
+            for idx, evt in enumerate(events_list):
+                evt_id, evt_name, evt_price, evt_max, evt_sold, evt_date, evt_venue, evt_active = evt
+                price_eth = w3.from_wei(evt_price, 'ether')
+                stock_left = evt_max - evt_sold
+                
+                col_e1, col_e2 = st.columns([3, 1])
+                with col_e1:
+                    st.markdown(f"""
+                    <div style="background: rgba(30, 41, 59, 0.4); border: 1px solid rgba(129, 140, 248, 0.2); border-radius: 12px; padding: 20px; margin-bottom: 15px;">
+                        <h4 style="margin: 0; color: #cbd5e1;">🎫 {evt_name}</h4>
+                        <p style="margin: 5px 0 0 0; color: #94a3b8; font-size: 0.9rem;">
+                            📅 Tanggal: <b>{evt_date}</b> | 📍 Lokasi: <b>{evt_venue}</b>
+                        </p>
+                        <p style="margin: 5px 0 0 0; color: #38bdf8; font-size: 0.95rem;">
+                            Harga Tiket: <b>{price_eth:.3f} ETH</b> | Kuota Tersisa: <b style="color:#10b981;">{stock_left} / {evt_max} Pcs</b>
+                        </p>
+                    </div>
+                    """, unsafe_allow_html=True)
+                with col_e2:
+                    st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
+                    btn_buy = st.button(f"Beli Tiket ({price_eth:.3f} ETH)", key=f"buy_btn_{evt_id}", use_container_width=True)
+                    
+                    if btn_buy:
+                        if stock_left <= 0:
+                            st.error("Stok tiket habis!")
+                        elif user_eth_bal < price_eth:
+                            st.error("Saldo ETH Anda tidak mencukupi!")
+                        else:
+                            # signed transaction flow visualization
+                            with st.status("Memproses Pembelian Tiket NFT...", expanded=True) as tx_status:
+                                tx_status.write("🛠️ 1. Membangun Payload Transaksi (Calling `buyTicket` in DecentTicket.sol)...")
+                                nonce = w3.eth.get_transaction_count(st.session_state.user_address)
+                                tx = contract.functions.buyTicket(evt_id).build_transaction({
+                                    'from': st.session_state.user_address,
+                                    'nonce': nonce,
+                                    'gas': 300000,
+                                    'gasPrice': w3.eth.gas_price,
+                                    'value': evt_price
+                                })
+                                time.sleep(0.6)
+                                
+                                tx_status.write("✍️ 2. Menandatangani Transaksi Lokal menggunakan Private Key Anda...")
+                                signed_tx = w3.eth.account.sign_transaction(tx, private_key=st.session_state.user_private_key)
+                                time.sleep(0.6)
+                                
+                                tx_status.write("🚀 3. Memancarkan (Broadcasting) Transaksi Kriptografis ke Jaringan...")
+                                st.markdown(f"""
+                                <div class="tx-animation-box">
+                                    <p style="margin: 0; font-size: 0.85rem; color: #c084fc; font-weight: bold; text-transform: uppercase;">Transaksi NFT Tiket Berjalan</p>
+                                    <div class="coin-flow">
+                                        <span>👦 Alamat Anda ({user_eth_bal:.3f} ETH)</span>
+                                        <span class="ticket-anim">🎟️</span>
+                                        <span>📜 Smart Contract (DecentTicket)</span>
+                                    </div>
+                                    <p style="margin: 0; color: #94a3b8; font-size: 0.8rem;">Membeli tiket event "{evt_name}" seharga {price_eth} ETH...</p>
+                                </div>
+                                """, unsafe_allow_html=True)
+                                time.sleep(1.0)
+                                
+                                try:
+                                    tx_hash = w3.eth.send_raw_transaction(signed_tx.raw_transaction)
+                                    tx_status.write(f"Tx Hash Terbit: `{tx_hash.hex()[:20]}...`. Menunggu konfirmasi block...")
+                                    receipt = w3.eth.wait_for_transaction_receipt(tx_hash)
+                                    tx_status.update(label="Transaksi Pembelian Sukses! 🎉", state="complete")
+                                    st.balloons()
+                                    
+                                    st.markdown(f"""
+                                    <div class="status-box status-success" style="margin-top: 15px;">
+                                        <b>Detail Resi Transaksi Blockchain:</b><br>
+                                        • Tx Hash: <code>{receipt.transactionHash.hex()}</code><br>
+                                        • Block Number: <code>#{receipt.blockNumber}</code><br>
+                                        • Gas Digunakan: <code>{receipt.gasUsed} gas units</code><br>
+                                        • Status: <code>Success (1)</code>
+                                    </div>
+                                    """, unsafe_allow_html=True)
+                                    time.sleep(1.0)
+                                    st.rerun()
+                                except Exception as e:
+                                    tx_status.update(label="Transaksi Gagal!", state="error")
+                                    st.error(f"Gagal memancarkan transaksi: {e}")
+
+    with tab_tickets:
+        with st.container(border=True):
+            st.markdown('<h5>📋 Koleksi Tiket Konser NFT Saya</h5>', unsafe_allow_html=True)
+            st.markdown("<p style='color: #94a3b8;'>Tiket-tiket di bawah adalah aset digital ERC-721 yang tersimpan di blockchain di bawah alamat publik Anda. Anda dapat menggunakannya untuk Check-In (validasi masuk).</p>", unsafe_allow_html=True)
+        
+        # Scan for user tickets
+        user_tickets = []
+        
+        try:
+            # Let's inspect logs of TicketPurchased for this buyer address
+            logs = contract.events.TicketPurchased().get_logs(from_block=0)
+            user_token_ids = []
+            for log in logs:
+                if log['args']['buyer'].lower() == st.session_state.user_address.lower():
+                    token_id = log['args']['tokenId']
+                    user_token_ids.append(token_id)
+            
+            # Remove duplicates if any
+            user_token_ids = sorted(list(set(user_token_ids)))
+            
+            for t_id in user_token_ids:
+                # Get ticket details
+                # tickets mapping: tokenId => (eventId, checkedIn, purchaseTime)
+                t_details = contract.functions.tickets(t_id).call()
+                evt_id = t_details[0]
+                checked_in = t_details[1]
+                purchase_time = t_details[2]
+                
+                # Get event details
+                evt = contract.functions.events(evt_id).call()
+                user_tickets.append({
+                    "tokenId": t_id,
+                    "eventId": evt_id,
+                    "checkedIn": checked_in,
+                    "purchaseTime": purchase_time,
+                    "name": evt[1],
+                    "date": evt[5],
+                    "venue": evt[6]
+                })
+        except Exception as e:
+            st.warning(f"Belum ada tiket terdaftar atau gagal memparsing: {e}")
+            
+        if not user_tickets:
+            st.info("Anda belum memiliki tiket konser NFT. Silakan beli tiket di marketplace!")
+        else:
+            # Display visually stunning ticket items
+            for ticket in user_tickets:
+                t_id = ticket["tokenId"]
+                t_name = ticket["name"]
+                t_date = ticket["date"]
+                t_venue = ticket["venue"]
+                checked_in = ticket["checkedIn"]
+                
+                badge_class = "badge-used" if checked_in else "badge-active"
+                badge_text = "Checked-in 🛑" if checked_in else "Aktif / Belum Dipakai 🟢"
+                
+                # Mock Barcode representation using SVG/div boxes
+                barcode_html = f"""
+                <div style="background-color: white; padding: 6px; border-radius: 4px; display: inline-block;">
+                    <div style="font-family: 'Courier New'; color: black; font-weight: bold; font-size: 0.6rem; letter-spacing: 2px; text-align: center;">
+                        ||||| | |||| ||| || | |||| || ||| | ||<br>
+                        TKT-NFT-#{t_id:04d}
+                    </div>
+                </div>
+                """
+                
+                st.markdown(f"""
+                <div class="ticket-card">
+                    <div class="ticket-header">
+                        <span>DecentTicket NFT Series</span>
+                        <span>Token ID: #{t_id}</span>
+                    </div>
+                    <div class="ticket-body">
+                        <div class="ticket-title">{t_name}</div>
+                        <div class="ticket-detail">📅 Tanggal: {t_date}</div>
+                        <div class="ticket-detail">📍 Lokasi: {t_venue}</div>
+                        <div class="ticket-detail">👤 Pemegang: {st.session_state.user_address[:20]}...</div>
+                    </div>
+                    <div class="ticket-footer">
+                        <div>
+                            {barcode_html}
+                        </div>
+                        <div>
+                            <span class="ticket-badge {badge_class}">{badge_text}</span>
+                        </div>
+                    </div>
+                </div>
+                """, unsafe_allow_html=True)
+                
+                if not checked_in:
+                    btn_checkin = st.button(f"Gunakan / Check-In Tiket #{t_id} 🎫", key=f"checkin_btn_{t_id}", type="primary")
+                    if btn_checkin:
+                        with st.status(f"Melakukan Check-In tiket #{t_id}...", expanded=True) as checkin_status:
+                            checkin_status.write("🛠️ 1. Membangun Payload Transaksi (Calling `checkInTicket` in contract)...")
+                            nonce = w3.eth.get_transaction_count(st.session_state.user_address)
+                            tx = contract.functions.checkInTicket(t_id).build_transaction({
+                                'from': st.session_state.user_address,
+                                'nonce': nonce,
+                                'gas': 150000,
+                                'gasPrice': w3.eth.gas_price
+                            })
+                            time.sleep(0.6)
+                            
+                            checkin_status.write("✍️ 2. Menandatangani Transaksi Lokal di Sisi Klien...")
+                            signed_tx = w3.eth.account.sign_transaction(tx, private_key=st.session_state.user_private_key)
+                            time.sleep(0.6)
+                            
+                            checkin_status.write("🚀 3. Mengirim Transaksi Check-in ke Blockchain...")
+                            try:
+                                tx_hash = w3.eth.send_raw_transaction(signed_tx.raw_transaction)
+                                checkin_status.write("Menunggu Receipt...")
+                                w3.eth.wait_for_transaction_receipt(tx_hash)
+                                checkin_status.update(label="Check-In Berhasil Divalidasi! Selamat Menikmati Konser! 🎸", state="complete")
+                                st.balloons()
+                                time.sleep(1.0)
+                                st.rerun()
+                            except Exception as e:
+                                checkin_status.update(label="Check-In Gagal!", state="error")
+                                st.error(f"Gagal melakukan checkin: {e}")
+                st.markdown("<div style='height: 15px;'></div>", unsafe_allow_html=True)
+
+    with tab_export:
+        with st.container(border=True):
+            st.markdown('<div class="glass-card-header">📤 Ekspor Tiket (AES-GCM Encrypted)</div>', unsafe_allow_html=True)
+            st.markdown("<p style='color: #94a3b8;'>Pilih tiket yang ingin Anda ekspor, tentukan password enkripsi, lalu salin kode ekspor atau unduh file JSON-nya.</p>", unsafe_allow_html=True)
+            
+            export_user_tickets = []
+            try:
+                logs = contract.events.TicketPurchased().get_logs(from_block=0)
+                user_token_ids = []
+                for log in logs:
+                    if log['args']['buyer'].lower() == st.session_state.user_address.lower():
+                        user_token_ids.append(log['args']['tokenId'])
+                user_token_ids = sorted(list(set(user_token_ids)))
+                
+                for t_id in user_token_ids:
+                    t_details = contract.functions.tickets(t_id).call()
+                    evt_id = t_details[0]
+                    checked_in = t_details[1]
+                    purchase_time = t_details[2]
+                    
+                    evt = contract.functions.events(evt_id).call()
+                    export_user_tickets.append({
+                        "tokenId": int(t_id),
+                        "eventId": int(evt_id),
+                        "checkedIn": bool(checked_in),
+                        "purchaseTime": int(purchase_time),
+                        "name": evt[1],
+                        "date": evt[5],
+                        "venue": evt[6],
+                        "owner": st.session_state.user_address
+                    })
+            except Exception as e:
+                st.warning(f"Gagal memuat tiket untuk ekspor: {e}")
+                
+            if not export_user_tickets:
+                st.info("Anda belum memiliki tiket untuk diekspor.")
+            else:
+                ticket_options = {f"Token ID #{t['tokenId']} - {t['name']}": t for t in export_user_tickets}
+                selected_ticket_label = st.selectbox("Pilih Tiket yang Akan Diekspor", list(ticket_options.keys()), key="export_ticket_select")
+                selected_ticket = ticket_options[selected_ticket_label]
+                
+                enc_password = st.text_input("Password Enkripsi AES", type="password", key="export_enc_password", placeholder="Masukkan password kuat...")
+                
+                if st.button("Ekspor Tiket 🔒", key="do_export_btn", type="primary"):
+                    if not enc_password:
+                        st.error("Silakan masukkan password enkripsi terlebih dahulu!")
+                    else:
+                        try:
+                            encrypted_data = encrypt_ticket(selected_ticket, enc_password)
+                            st.success("Tiket berhasil dienkripsi!")
+                            st.text_area("Salin Kode Enkripsi Tiket", value=encrypted_data, height=120, key="copy_encrypted_text")
+                            
+                            download_payload = json.dumps({
+                                "tokenId": selected_ticket["tokenId"],
+                                "name": selected_ticket["name"],
+                                "encrypted_payload": encrypted_data
+                            }, indent=4)
+                            
+                            st.download_button(
+                                label="Unduh File Tiket (.json) 📥",
+                                data=download_payload,
+                                file_name=f"decentticket_#{selected_ticket['tokenId']}_encrypted.json",
+                                mime="application/json"
+                            )
+                        except Exception as e:
+                            st.error(f"Gagal mengenkripsi tiket: {e}")
+                            
+        with st.container(border=True):
+            st.markdown('<div class="glass-card-header">📥 Impor & Dekripsi Tiket (Tanpa Sentuh Akun)</div>', unsafe_allow_html=True)
+            st.markdown("<p style='color: #94a3b8;'>Tempel kode enkripsi atau unggah berkas tiket terenkripsi, lalu masukkan password dekripsi untuk melihat detail tiket di browser.</p>", unsafe_allow_html=True)
+            
+            import_type = st.radio("Metode Impor", ["Tempel Kode Base64", "Unggah File JSON"], key="import_method_radio")
+            encrypted_input = ""
+            
+            if import_type == "Tempel Kode Base64":
+                encrypted_input = st.text_area("Tempel Kode Enkripsi Tiket", placeholder="Tempel kode Base64 di sini...", key="import_paste_area")
+            else:
+                uploaded_file = st.file_uploader("Pilih File JSON Tiket Terenkripsi", type=["json"], key="import_file_uploader")
+                if uploaded_file is not None:
+                    try:
+                        file_data = json.load(uploaded_file)
+                        encrypted_input = file_data.get("encrypted_payload", "")
+                    except Exception as e:
+                        st.error(f"Gagal membaca file JSON: {e}")
+                        
+            dec_password = st.text_input("Password Dekripsi AES", type="password", key="import_dec_password", placeholder="Masukkan password dekripsi...")
+            
+            col_imp1, col_imp2 = st.columns([3, 7])
+            with col_imp1:
+                btn_import = st.button("Dekripsi & Tampilkan Tiket 🔓", key="do_import_btn", type="primary")
+            with col_imp2:
+                btn_clear_imported = st.button("Bersihkan Tiket Terimpor 🧹", key="clear_imported_btn")
+                if btn_clear_imported:
+                    st.session_state.imported_tickets = []
+                    st.success("Daftar tiket terimpor dibersihkan!")
+                    time.sleep(0.5)
+                    st.rerun()
+            
+            if btn_import:
+                if not encrypted_input:
+                    st.error("Silakan masukkan kode terenkripsi atau unggah berkas tiket terlebih dahulu!")
+                elif not dec_password:
+                    st.error("Silakan masukkan password dekripsi!")
+                else:
+                    decrypted_data, err = decrypt_ticket(encrypted_input, dec_password)
+                    if err:
+                        st.error(f"Gagal mendekripsi tiket: Password salah atau format payload tidak valid. ({err})")
+                    else:
+                        exists = any(t["tokenId"] == decrypted_data["tokenId"] for t in st.session_state.imported_tickets)
+                        if not exists:
+                            st.session_state.imported_tickets.append(decrypted_data)
+                            st.success(f"Berhasil mendekripsi tiket #{decrypted_data.get('tokenId')}!")
+                        else:
+                            st.info(f"Tiket #{decrypted_data.get('tokenId')} sudah ada di daftar hasil impor.")
+            
+            if st.session_state.imported_tickets:
+                st.markdown("---")
+                st.markdown("##### 🔍 Daftar Tiket Hasil Impor (Read-Only)")
+                for t in st.session_state.imported_tickets:
+                    t_id = t.get("tokenId")
+                    t_name = t.get("name", "N/A")
+                    t_date = t.get("date", "N/A")
+                    t_venue = t.get("venue", "N/A")
+                    checked_in = t.get("checkedIn", False)
+                    owner_addr = t.get("owner", "0x0")
+                    
+                    badge_class = "badge-used" if checked_in else "badge-active"
+                    badge_text = "Checked-in 🛑" if checked_in else "Aktif / Belum Dipakai 🟢"
+                    
+                    st.markdown(f"""
+                    <div class="ticket-card" style="border-color: #f472b6; box-shadow: 0 8px 30px rgba(244, 114, 182, 0.25);">
+                        <div class="ticket-header" style="background: linear-gradient(90deg, #ec4899 0%, #f43f5e 100%);">
+                            <span>Imported DecentTicket (Read-Only)</span>
+                            <span>Token ID: #{t_id}</span>
+                        </div>
+                        <div class="ticket-body">
+                            <div class="ticket-title">{t_name}</div>
+                            <div class="ticket-detail">📅 Tanggal: {t_date}</div>
+                            <div class="ticket-detail">📍 Lokasi: {t_venue}</div>
+                            <div class="ticket-detail">👤 Pemilik Aset: <code style="font-size:0.8rem; background:#090a15; color:#f472b6; padding:2px 4px; border-radius:4px;">{owner_addr}</code></div>
+                            <div class="ticket-detail" style="margin-top:10px; color:#f472b6; font-size:0.85rem; font-style:italic;">⚠️ Ini adalah visualisasi tiket hasil impor berkas dan tidak tersinkronisasi langsung ke wallet Anda.</div>
+                        </div>
+                        <div class="ticket-footer">
+                            <div style="background-color: white; padding: 6px; border-radius: 4px; display: inline-block;">
+                                <div style="font-family: 'Courier New'; color: black; font-weight: bold; font-size: 0.6rem; letter-spacing: 2px; text-align: center;">
+                                    ||||| | |||| ||| || | |||| || ||| | ||<br>
+                                    IMP-NFT-#{t_id:04d}
+                                </div>
+                            </div>
+                            <div>
+                                <span class="ticket-badge {badge_class}">{badge_text}</span>
+                            </div>
+                        </div>
+                    </div>
+                    """, unsafe_allow_html=True)
+
+    with tab_security:
         users = load_users()
         saved_hash = users[st.session_state.user_email]["password_hash"]
         
         st.markdown(f"""
-        <p>Dalam database simulasi <code>users.json</code>, kami <b>tidak</b> menyimpan password teks asli Anda. Kami hanya mencocokkan hash SHA-256 yang dibuat di sisi browser:</p>
-        <div class="hash-label">Saved Hash in Database (users.json)</div>
-        <div class="hash-container" style="color: #a855f7;">
+        <div class="glass-card">
+            <div class="glass-card-header">🔐 Kredensial & Validasi Hash Kriptografi</div>
+            <p>Dalam database local <code>users.json</code>, kami <b>tidak</b> menyimpan password teks asli Anda. Kami hanya mencocokkan hash SHA-256 yang dibuat di sisi browser:</p>
+            <div class="hash-label">Saved Hash in Database (users.json)</div>
+            <div class="hash-container" style="color: #c084fc;">
 {saved_hash}
+            </div>
+            <p style="margin-top: 10px; font-size: 0.85rem; color: #94a3b8;">
+                💡 <i>Setiap kali Anda login, password masukan di-hash ulang dan dicocokkan dengan nilai di atas. Jika satu huruf saja berbeda, nilai hash akan berubah total (Efek Avalanche).</i>
+            </p>
         </div>
-        <p style="margin-top: 10px; font-size: 0.85rem; color: #94a3b8;">
-            💡 <i>Setiap kali Anda login, password masukan di-hash ulang dan dicocokkan dengan nilai di atas. Jika satu huruf saja berbeda, nilai hash akan berubah total (Efek Avalanche).</i>
-        </p>
         """, unsafe_allow_html=True)
-        st.markdown('</div>', unsafe_allow_html=True)
-        
-        # Real-time Balances Cards
-        st.markdown('<div class="glass-card">', unsafe_allow_html=True)
-        st.markdown('<div class="glass-card-header">💰 Saldo Real-Time Blockchain</div>', unsafe_allow_html=True)
-        
-        bal_col1, bal_col2 = st.columns(2)
-        with bal_col1:
-            st.metric("Saldo Pebri Coin Anda", f"{user_coin_bal} PEBRI")
-            st.markdown(f"<span style='font-size: 0.85rem; color:#94a3b8;'>Gas Fee: {user_eth_bal:.4f} ETH</span>", unsafe_allow_html=True)
-        with bal_col2:
-            st.metric("Saldo Pemilik Aplikasi", f"{owner_coin_bal} PEBRI")
-            st.markdown(f"<span style='font-size: 0.85rem; color:#94a3b8;'>Gas Fee: {owner_eth_bal:.4f} ETH</span>", unsafe_allow_html=True)
-            
-        st.markdown('</div>', unsafe_allow_html=True)
 
-    with right_col:
-        # B. Diagram Arsitektur Middleman Smart Contract
-        st.markdown('<div class="glass-card">', unsafe_allow_html=True)
-        st.markdown('<div class="glass-card-header">🔗 B. Posisi Smart Contract sebagai Middleman</div>', unsafe_allow_html=True)
-        
-        # Beautiful CSS based flow representation
-        st.markdown(f"""
-        <div class="flow-wrapper">
-            <div class="flow-node">
-                <h5>1. User Browser</h5>
-                <p>Streamlit App / Local Key</p>
-                <code style="font-size: 0.7rem; color: #38bdf8;">{st.session_state.user_address[:6]}...</code>
-            </div>
-            <div class="flow-arrow">
-                ➡️
-                <span class="flow-arrow-text">Sign Tx</span>
-            </div>
-            <div class="flow-node active">
-                <h5>2. Smart Contract</h5>
-                <p>PebriCoinShop.sol</p>
-                <code style="font-size: 0.7rem; color: #a855f7;">{config['contract_address'][:6]}...</code>
-            </div>
-            <div class="flow-arrow">
-                ➡️
-                <span class="flow-arrow-text">Verify & Execute</span>
-            </div>
-            <div class="flow-node">
-                <h5>3. Owner Address</h5>
-                <p>Dompet Pemilik</p>
-                <code style="font-size: 0.7rem; color: #34d399;">{owner_address[:6]}...</code>
-            </div>
-        </div>
-        <p style="font-size: 0.85rem; color: #94a3b8; text-align: center; margin-top: 10px;">
-            <i>Aplikasi Web tidak memegang kontrol atas koin. Kontrak <code>PebriCoinShop</code> bertindak sebagai perantara otomatis yang mengawasi aturan belanja barang.</i>
-        </p>
-        """, unsafe_allow_html=True)
-        st.markdown('</div>', unsafe_allow_html=True)
-        
-        # C. Transaksi Toko & Animasi Aliran Dana
-        st.markdown('<div class="glass-card">', unsafe_allow_html=True)
-        st.markdown('<div class="glass-card-header">🛒 C. Transaksi Pembelian Barang</div>', unsafe_allow_html=True)
-        
-        st.markdown(f"""
-        <div style="background: rgba(99, 102, 241, 0.1); padding: 15px; border-radius: 10px; margin-bottom: 20px; border: 1px solid rgba(99, 102, 241, 0.2);">
-            <h4 style="margin: 0; color: #fff;">📘 {product_name}</h4>
-            <div style="display: flex; justify-content: space-between; margin-top: 10px; font-size: 0.95rem;">
-                <span>Harga per Buku: <b>{product_price} PEBRI</b></span>
-                <span>Stok Saat Ini: <b style="color: #38bdf8;">{product_stock} Pcs</b></span>
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
-        
-        # User input quantity
-        quantity = st.number_input("Jumlah Buku yang Ingin Dibeli", min_value=1, max_value=int(product_stock) if product_stock > 0 else 1, value=1, step=1)
-        total_cost = quantity * product_price
-        
-        st.markdown(f"**Total Pembayaran:** `{total_cost} Pebri Coin`")
-        
-        # Validation checks before buying
-        can_buy = True
-        if product_stock == 0:
-            st.error("Maaf, stok barang habis!")
-            can_buy = False
-        elif user_coin_bal < total_cost:
-            st.error("Saldo Pebri Coin Anda tidak mencukupi untuk transaksi ini.")
-            can_buy = False
+    with tab_admin:
+        if st.session_state.user_address.lower() != owner_address.lower():
+            st.warning("⚠️ Akses Terbatas: Hanya akun deployer/owner (Account 0) yang dapat mengakses Panel Organizer Admin.")
+            st.info(f"Dompet Owner Terdaftar: `{owner_address}`. Dompet Anda saat ini: `{st.session_state.user_address}`")
+        else:
+            with st.container(border=True):
+                st.markdown('<div class="glass-card-header">⚙️ Panel Demonstrator Organizer (Owner Only)</div>', unsafe_allow_html=True)
             
-        buy_btn = st.button("Beli Buku Sekarang (Kirim Transaksi Blockchain) 💳", type="primary", disabled=not can_buy, use_container_width=True)
-        
-        if buy_btn:
-            # We will use st.status to show step-by-step signed simulation
-            with st.status("Memulai Transaksi Blockchain Jual-Beli...", expanded=True) as tx_status:
-                tx_status.write("🛠️ 1. Membangun Payload Transaksi (Calling `beliBarang` function in Smart Contract)...")
-                time.sleep(0.8) # Simulating step-by-step execution for lecture clarity
-                
-                # Build transaction dict
-                try:
-                    nonce = w3.eth.get_transaction_count(st.session_state.user_address)
-                    gas_estimate = contract.functions.beliBarang(quantity).estimate_hash = 200000 # default fallback or estimate
-                    
-                    tx = contract.functions.beliBarang(quantity).build_transaction({
-                        'from': st.session_state.user_address,
-                        'nonce': nonce,
-                        'gas': 250000,
-                        'gasPrice': w3.eth.gas_price
-                    })
-                    tx_status.write("Payload berhasil dibangun.")
-                except Exception as e:
-                    tx_status.update(label="Transaksi Gagal!", state="error")
-                    st.error(f"Gagal membangun transaksi: {e}")
-                    st.stop()
-                    
-                tx_status.write("✍️ 2. Menandatangani Transaksi Lokal di Sisi Klien menggunakan Private Key Anda...")
-                time.sleep(0.8)
-                
-                try:
-                    signed_tx = w3.eth.account.sign_transaction(tx, private_key=st.session_state.user_private_key)
-                    tx_status.write("Transaksi berhasil ditandatangani secara kriptografis.")
-                except Exception as e:
-                    tx_status.update(label="Transaksi Gagal!", state="error")
-                    st.error(f"Gagal menandatangani transaksi: {e}")
-                    st.stop()
-                
-                # Animasi Aliran Saldo (Custom HTML Animation)
-                tx_status.write("🚀 3. Memancarkan (Broadcasting) Transaksi ke Ethereum Node Lokal...")
-                st.markdown(f"""
-                <div class="tx-animation-box">
-                    <p style="margin: 0; font-size: 0.85rem; color: #a855f7; font-weight: bold; text-transform: uppercase;">Simulasi Transaksi Sedang Berjalan</p>
-                    <div class="coin-flow">
-                        <span>👦 Dompet User ({user_coin_bal} Pebri)</span>
-                        <span class="coin">🪙</span>
-                        <span>📜 Smart Contract</span>
-                        <span class="coin">🪙</span>
-                        <span>🏢 Pemilik ({owner_coin_bal} Pebri)</span>
-                    </div>
-                    <p style="margin: 0; color: #94a3b8; font-size: 0.8rem;">Mengirim {total_cost} Pebri Coin & Memotong Stok Buku sebanyak {quantity} Pcs...</p>
-                </div>
-                """, unsafe_allow_html=True)
-                time.sleep(1.2)
-                
-                try:
-                    tx_hash = w3.eth.send_raw_transaction(signed_tx.raw_transaction)
-                    tx_status.write(f"Tx Hash Terbit: `{tx_hash.hex()}`. Menunggu Konfirmasi Blok (Receipt)...")
-                except Exception as e:
-                    tx_status.update(label="Transaksi Gagal!", state="error")
-                    st.error(f"Gagal mengirim transaksi: {e}")
-                    st.stop()
-                    
-                # Mining Receipt
-                try:
-                    tx_receipt = w3.eth.wait_for_transaction_receipt(tx_hash)
-                    tx_status.write(f"✔️ Transaksi Berhasil Masuk Blok #{tx_receipt.blockNumber}!")
-                    tx_status.write(f"Gas yang Digunakan: `{tx_receipt.gasUsed}` gwei")
-                    time.sleep(0.8)
-                except Exception as e:
-                    tx_status.update(label="Transaksi Gagal!", state="error")
-                    st.error(f"Gagal konfirmasi block: {e}")
-                    st.stop()
-                    
-                tx_status.update(label="Pembelian Buku Sukses! 🎉", state="complete")
-                st.balloons()
-                
-            # Show receipt box
-            st.markdown(f"""
-            <div class="status-box status-success" style="margin-top: 15px;">
-                <b>Detail Transaksi Berhasil:</b><br>
-                • Transaksi Hash: <code>{tx_receipt.transactionHash.hex()}</code><br>
-                • Block Number: <code>{tx_receipt.blockNumber}</code><br>
-                • Gas Digunakan: <code>{tx_receipt.gasUsed} gas units</code><br>
-                • Pengirim: <code>{tx_receipt['from']}</code><br>
-                • Status: <code>Success (1)</code>
-            </div>
-            """, unsafe_allow_html=True)
+            # Create new event section
+            st.markdown("##### 1. Buat Event Baru (Tiket NFT Baru)")
+            new_evt_name = st.text_input("Nama Event", placeholder="e.g. Coldplay Music of the Spheres")
+            new_evt_price = st.number_input("Harga Tiket (ETH)", min_value=0.001, max_value=10.0, value=0.02, step=0.005)
+            new_evt_max = st.number_input("Kuota Tiket (Maksimum Supply NFT)", min_value=1, max_value=5000, value=100)
+            new_evt_venue = st.text_input("Lokasi / Venue", placeholder="e.g. Gelora Bung Karno Stadium")
+            new_evt_date = st.text_input("Tanggal", placeholder="e.g. 2026-11-15")
             
-            # Use interactive button to refresh
-            st.button("Perbarui Saldo / Refresh Dashboard 🔄", type="secondary")
+            btn_create = st.button("Buat Event Baru di Blockchain ➕")
+            if btn_create:
+                if not new_evt_name or not new_evt_venue or not new_evt_date:
+                    st.error("Semua input harus diisi!")
+                else:
+                    try:
+                        price_wei = w3.to_wei(new_evt_price, 'ether')
+                        # Transaction from unlocked node owner account
+                        tx_hash = contract.functions.createEvent(
+                            new_evt_name, price_wei, new_evt_max, new_evt_venue, new_evt_date
+                        ).transact({'from': owner_address})
+                        w3.eth.wait_for_transaction_receipt(tx_hash)
+                        st.success(f"Event baru '{new_evt_name}' berhasil dibuat on-chain!")
+                        time.sleep(1)
+                        st.rerun()
+                    except Exception as e:
+                        st.error(f"Gagal membuat event: {e}")
+                        
+            st.markdown("---")
             
-        st.markdown('</div>', unsafe_allow_html=True)
-        
-        # D. Bagian Refill Stock untuk Owner / Demonstran
-        if st.session_state.user_address == owner_address:
-            st.markdown('<div class="glass-card">', unsafe_allow_html=True)
-            st.markdown('<div class="glass-card-header">⚙️ Panel Demonstrator (Owner Only)</div>', unsafe_allow_html=True)
+            # Manage ticket refills
+            st.markdown("##### 2. Refill Stok Kuota Tiket Event")
+            refill_event_id = st.number_input("ID Event untuk Refill", min_value=1, max_value=event_count, value=1, step=1)
+            refill_amount = st.number_input("Jumlah Refill Kuota", min_value=1, max_value=1000, value=50)
             
-            refill_amount = st.number_input("Jumlah Refill Stok Buku", min_value=1, max_value=500, value=50)
-            refill_btn = st.button("Lakukan Refill Stok 🔄", type="secondary")
-            
-            if refill_btn:
+            btn_refill = st.button("Lakukan Refill Kuota 🔄")
+            if btn_refill:
                 try:
-                    # Run transaction from unlocked owner node account
-                    tx_hash = contract.functions.refillStock(refill_amount).transact({'from': owner_address})
+                    tx_hash = contract.functions.refillStock(refill_event_id, refill_amount).transact({'from': owner_address})
                     w3.eth.wait_for_transaction_receipt(tx_hash)
-                    st.success(f"Stok berhasil di-refill sebanyak {refill_amount}! Dashboard terupdate.")
+                    st.success(f"Berhasil me-refill tiket untuk Event ID #{refill_event_id} sebanyak {refill_amount} tiket!")
                     time.sleep(1)
                     st.rerun()
                 except Exception as e:
-                    st.error(f"Gagal me-refill stok: {e}")
-            st.markdown('</div>', unsafe_allow_html=True)
+                    st.error(f"Gagal me-refill kuota: {e}")
+                    
+            st.markdown("---")
+            
+            # Withdraw funds
+            st.markdown("##### 3. Penarikan Pendapatan (Withdraw ETH)")
+            contract_eth_balance = w3.from_wei(w3.eth.get_balance(config["contract_address"]), 'ether')
+            st.write(f"Akumulasi Pendapatan Kontrak Tiket: **{contract_eth_balance:.4f} ETH**")
+            
+            btn_withdraw = st.button("Tarik Dana ke Dompet Owner 💰", type="primary")
+            if btn_withdraw:
+                if contract_eth_balance <= 0:
+                    st.error("Tidak ada saldo pendapatan di dalam kontrak!")
+                else:
+                    try:
+                        tx_hash = contract.functions.withdraw().transact({'from': owner_address})
+                        w3.eth.wait_for_transaction_receipt(tx_hash)
+                        st.success(f"Dana hasil tiket sebesar {contract_eth_balance:.4f} ETH berhasil ditarik ke Owner!")
+                        time.sleep(1)
+                        st.rerun()
+                    except Exception as e:
+                        st.error(f"Gagal menarik dana: {e}")

@@ -20,9 +20,9 @@ def main():
         print(f"Failed to install solc compiler: {e}")
         print("If you are offline, you can use the pre-compiled contract_data.json file.")
     
-    print("Compiling PebriCoinShop.sol...")
+    print("Compiling DecentTicket.sol...")
     try:
-        contract_path = 'PebriCoinShop.sol'
+        contract_path = 'DecentTicket.sol'
         if not os.path.exists(contract_path):
             print(f"Error: {contract_path} not found.")
             sys.exit(1)
@@ -34,11 +34,11 @@ def main():
             evm_version='paris'
         )
         
-        contract_key = 'PebriCoinShop.sol:PebriCoinShop'
+        contract_key = 'DecentTicket.sol:DecentTicket'
         if contract_key not in compiled_sol:
             # Try just the class name or check keys
             keys = list(compiled_sol.keys())
-            contract_key = [k for k in keys if 'PebriCoinShop' in k][0]
+            contract_key = [k for k in keys if 'DecentTicket' in k][0]
             
         contract_interface = compiled_sol[contract_key]
         

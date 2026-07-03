@@ -1,0 +1,3 @@
+# Configuration for Pyrefly static type checker
+python-interpreter-path = ".venv/bin/python"
+python_interpreter = ".venv/bin/python"
