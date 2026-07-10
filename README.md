@@ -1,12 +1,10 @@
-# 🎟️ DecentTicket - Simulasi Web3 & NFT Ticketing Edukasi
+# 🎟️ DecentTicket - Simulasi Web3 & NFT Ticketing
 
-Selamat datang di **DecentTicket** (Decentralized Ticket)! Proyek ini dirancang sebagai alat bantu mengajar dan simulasi interaktif untuk mahasiswa guna memahami dasar-dasar teknologi blockchain, kriptografi, pembuatan wallet, gas fee, interaksi smart contract (ERC-721 NFT), client-side signing, dan validasi check-in tiket secara on-chain.
-
-Aplikasi ini ditransformasikan dari sistem toko koin sederhana menjadi **NFT Ticketing System** yang mensimulasikan pembelian tiket konser/event secara aman menggunakan NFT, serta proses verifikasi kepemilikan dan pemakaian tiket langsung di atas blockchain.
+Selamat datang di **DecentTicket** (Decentralized Ticket)! Proyek ini dirancang sebagai alat simulasi interaktif untuk memahami dasar-dasar teknologi blockchain, kriptografi, pembuatan wallet, gas fee, interaksi smart contract (ERC-721 NFT), client-side signing, dan validasi check-in tiket secara on-chain.
 
 ---
 
-## 🛠️ Rencana Restrukturisasi Aplikasi (Implementation Plan)
+## 🛠️ Implementation Plan
 
 
 ```mermaid
@@ -40,7 +38,6 @@ graph TD
 ```
 
 ### 1. Smart Contract (`DecentTicket.sol`)
-Mengganti `PebriCoinShop.sol` dengan smart contract NFT berbasis standar ERC-721 (disederhanakan untuk visualisasi mahasiswa).
 * **Fungsi Utama:**
   * `createEvent(name, price, maxSupply, venue, date)`: Membuat event baru (hanya Owner).
   * `buyTicket(eventId)`: Membeli tiket event tertentu. Pengguna mengirimkan ETH sesuai harga tiket. Kontrak akan mencetak (mint) NFT tiket baru kepada pembeli.
